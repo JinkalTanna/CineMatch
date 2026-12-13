@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="{{ request.cookies.get('cm_theme', 'dark') if request.cookies.get('cm_theme') in ('light','dark','system') else 'dark' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="Discover movies and TV shows matched to your taste.">
+  <title>{% block title %}CineMatch — Discover your next favourite{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/icon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/site.css') }}" rel="stylesheet">
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% from 'components.html' import icon, brand, token with context %}
+<header class="topbar">
+  <div class="site-width header-inner">
+    {{ brand() }}
+    {% if request.endpoint not in ('auth.login_page', 'auth.register', 'auth.change_password') %}
+    <nav class="top-nav" id="site-nav" aria-label="Main navigation">
+      <a href="{{ url_for('content.explore') }}" {{ 'aria-current=page' if request.path == '/explore' }}>Explore</a>
+      <a href="{{ url_for('content.browse', kind='movie') }}" {{ 'aria-current=page' if request.path == '/movies' }}>Movies</a>
+      <a href="{{ url_for('content.browse', kind='tv') }}" {{ 'aria-current=page' if request.path == '/tv' }}>TV Shows</a>
+      <a href="{{ url_for('content.browse', kind='book') }}" {{ 'aria-current=page' if request.path == '/books' }}>Books</a>
+      <a href="{{ url_for('content.browse', kind='video') }}" {{ 'aria-current=page' if request.path == '/videos' }}>YouTube Videos</a>
+      <a href="{{ url_for('personal.mood_page') }}" {{ 'aria-current=page' if request.path == '/mood' }}>Moods</a>
+    </nav>
+    <div class="header-actions">
+      <form class="nav-search live-search" action="{{ url_for('content.record_search') }}" method="post" role="search" data-search="{{ url_for('content.api_search') }}">
+        {{ token() }}<label class="visually-hidden" for="nav-query">Search movies and TV</label>
+        {{ icon('search') }}<input id="nav-query" type="search" name="q" placeholder="Search titles…" autocomplete="off" maxlength="100" aria-controls="nav-suggest">
+        <div class="suggestions" id="nav-suggest" hidden aria-live="polite"></div>
+      </form>
+      <button type="button" class="icon-btn nav-toggle" aria-label="Toggle navigation" aria-controls="site-nav" aria-expanded="false">{{ icon('menu') }}</button>
+      {% if current_user.is_authenticated %}
+      <a class="sign-in" href="{{ url_for('personal.choose_profile') }}">Switch profile</a>
+      <a class="avatar" href="{{ url_for('personal.profile') }}" aria-label="Your profile">{{ current_user.full_name[:1]|upper }}</a>
+      {% else %}
+      <a class="sign-in" href="{{ url_for('auth.login_page') }}">Sign in</a>
+      <a class="button primary header-start" href="{{ url_for('auth.register') }}">Get started {{ icon('arrow') }}</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</header>
+{% if demo %}<div class="demo-band"><span></span> Demo mode <i></i> Fictional titles · Accounts reset when the server restarts</div>{% endif %}
+<div class="{{ 'site-width signed-layout' if current_user.is_authenticated else '' }}">
+  {% if current_user.is_authenticated %}
+  <aside class="sidebar">
+    <details class="side-wrap" open>
+    <summary>Your workspace</summary>
+      <nav aria-label="Account navigation">
+      {% for label, href, symbol in [
+        ('Home', url_for('personal.dashboard'), 'home'), ('Explore', url_for('content.explore'), 'compass'),
+        ('Movies', url_for('content.browse',kind='movie'), 'film'), ('TV shows', url_for('content.browse',kind='tv'), 'tv'),
+        ('Books & novels', url_for('content.browse',kind='book'), 'bookmark'), ('YouTube videos', url_for('content.browse',kind='video'), 'play'),
+        ('For you', url_for('personal.recommendations'), 'spark'), ('Discover by mood', url_for('personal.mood_page'), 'sun'),
+        ('Watchlist', url_for('library.collection',name='watchlist'), 'bookmark'),
+        ('Favourites', url_for('library.collection',name='favourites'), 'heart'),
+        ('Watch history', url_for('library.collection',name='history'), 'clock'),
+        ('My ratings', url_for('library.collection',name='ratings'), 'star'),
+        ('Activity', url_for('library.activity'), 'chart'), ('Profile', url_for('personal.profile'), 'user'),
+        ('Settings', url_for('personal.settings'), 'settings')] %}
+        <a href="{{ href }}" {{ 'aria-current=page' if request.path == href }}>{{ icon(symbol) }} {{ label }}</a>
+      {% endfor %}
+      {% if not demo and tmdb_available %}<a href="{{ url_for('content.providers') }}" {{ 'aria-current=page' if request.path == '/providers' }}>{{ icon('play') }} Where to watch</a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ token() }}<button type="submit">{{ icon('logout') }} Sign out</button></form>
+      </nav>
+    </details>
+  </aside>
+  {% endif %}
+  <main id="main">
+    {% with alerts = get_flashed_messages(with_categories=true) %}
+      {% for category, message in alerts %}<div class="site-width notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+<footer class="site-width footer">
+  <div>{{ brand() }}<p>Discover your next favourite.</p></div>
+  <nav aria-label="Footer">
+    <a href="{{ url_for('content.information', name='about') }}">About</a>
+    {% if not demo and tmdb_available %}<a href="{{ url_for('content.providers') }}">Where to watch</a>{% endif %}
+    <a href="{{ url_for('content.information', name='privacy') }}">Privacy</a>
+    <a href="{{ url_for('content.information', name='terms') }}">Terms</a>
+  </nav>
+  <button class="icon-btn" type="button" id="theme-toggle" aria-label="Toggle light or dark theme">{{ icon('sun') }}</button>
+  {% if not demo and tmdb_available %}
+  <div class="attribution"><img src="{{ url_for('static', filename='images/tmdb-logo.svg') }}" alt="TMDB" width="102"> This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data by JustWatch via TMDB.</div>
+  {% endif %}
+</footer>
+<div class="toast-host" id="toast" role="status" hidden></div>
+</body>
+</html>

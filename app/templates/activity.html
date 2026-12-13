@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Activity · CineMatch{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-heading"><h1>Your activity</h1><p>Counts reflect the titles you’ve saved, rated, or marked as watched.</p></header>
+  <div class="stat-grid">
+    {% for key, label in [('movies','Movies watched'), ('shows','TV shows watched'), ('watchlist','Watchlist titles'), ('favourites','Favourites'), ('ratings','Ratings')] %}
+    <div class="panel stat"><strong>{{ stats[key] }}</strong><span>{{ label }}</span></div>
+    {% endfor %}
+  </div>
+  <div class="activity-grid">
+    <section class="panel"><h2>Rating distribution</h2>
+      {% set maximum = stats.distribution.values()|max %}
+      {% for stars,count in stats.distribution.items() %}
+      <div class="rating-bar"><span>{{ stars }} ★</span><meter min="0" max="{{ maximum or 1 }}" value="{{ count }}" aria-label="{{ stars }} star ratings"></meter><span>{{ count }}</span></div>{% endfor %}
+    </section>
+    <section class="panel"><h2>Most watched genres</h2>
+    {% if stats.genres %}<ul class="activity-list">{% for genre, count in stats.genres %}<li>{{ genre }} <strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% else %}<p>Mark a title as watched to see genre counts.</p>{% endif %}</section>
+  </div>
+  <section class="panel"><h2>Recent activity</h2>
+    {% set actions = {'view':'Viewed', 'ratings':'Rated', 'watchlist':'Saved to watchlist', 'history':'Marked watched', 'favourites':'Favourited'} %}
+    {% if stats.recent %}<ul class="activity-list">{% for item in stats.recent %}<li><span>{{ actions.get(item.action, item.action) }} · {{ item.title }}</span><time datetime="{{ item.when.isoformat() }}">{{ item.when.strftime('%d %b %Y') }}</time></li>{% endfor %}</ul>
+    {% else %}<p>Your recent title activity will appear here.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

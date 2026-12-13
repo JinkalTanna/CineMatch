@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, token, title_card, empty, pagination with context %}
+{% block title %}{{ title }} · CineMatch{% endblock %}
+{% block main %}
+<div class="{{ 'site-width' if not current_user.is_authenticated }} page">
+  <header class="page-heading"><h1>{{ title }}</h1>
+    {% if recommendation_page %}<p>Your match score reflects the ranking signals available for you. Save, rate, or set preferences to refine it.</p>
+    <a class="button secondary" href="{{ url_for('personal.onboarding') }}">Edit preferences</a>
+    {% elif provider_page %}<p>Browse country-specific availability from JustWatch via TMDB. Availability can change.</p>{% endif %}
+  </header>
+  {% if sections %}
+  <nav class="section-tabs" aria-label="Catalog sections">
+    <a href="{{ request.path }}" {{ 'aria-current=page' if not section }}>All titles</a>
+    {% for key, label in sections.items() %}<a href="{{ request.path }}?section={{ key }}" {{ 'aria-current=page' if section == key }}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if filters and not section %}
+  <form class="filters" method="get">
+    {% if not provider_page or filters.provider %}<label>Search<input type="search" name="q" maxlength="100" value="{{ filters.q }}" placeholder="Title{% if demo %}, genre or theme{% endif %}"></label>{% endif %}
+    {% if not fixed_kind %}<label>Format<select name="kind">
+      {% for key, label in [('', 'All formats'), ('movie','Movies'), ('tv','TV series'), ('book','Books'), ('video','YouTube videos')] %}<option value="{{ key }}" {{ 'selected' if filters.kind == key }}>{{ label }}</option>{% endfor %}
+    </select></label>{% endif %}
+    <label>Keyword<input type="search" name="keyword" maxlength="60" value="{{ filters.keyword }}" placeholder="Any theme"></label>
+    <label>Genre<select name="genre"><option value="">All genres</option>
+      {% for option in genres %}<option {{ 'selected' if option == filters.genre }}>{{ option }}</option>{% endfor %}
+    </select></label>
+    <label>Language<select name="language"><option value="">All languages</option>
+      {% for code, name in languages.items() %}<option value="{{ code }}" {{ 'selected' if code == filters.language }}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label>Release year<input type="number" name="year" min="1870" max="2100" value="{{ filters.year or '' }}" placeholder="Any year"></label>
+    <label>Minimum rating<select name="rating"><option value="0">Any rating</option>
+      {% for n in range(1,11) %}<option value="{{ n }}" {{ 'selected' if n == filters.rating }}>{{ n }} / 10</option>{% endfor %}
+    </select></label>
+    <label>Time<select name="time"><option value="">Any time</option>{% for key,label in [('quick','Quick watch'),('movie_night','Movie night'),('read','Something to read')] %}<option value="{{ key }}" {{ 'selected' if filters.time == key }}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Sort by<select name="sort">
+      {% for key, label in sorts.items() %}{% if key != 'relevance' or search_page or filters.q or filters.keyword %}<option value="{{ key }}" {{ 'selected' if key == filters.sort }}>{{ label }}</option>{% endif %}{% endfor %}
+    </select></label>
+    {% if provider_page %}
+      <label>Country code<input name="region" size="4" maxlength="2" pattern="[A-Za-z]{2}" value="{{ filters.region }}" required></label>
+      <label>Provider<select name="provider"><option value="">All providers</option>
+        {% for ident, name in providers %}<option value="{{ ident }}" {{ 'selected' if ident == filters.provider }}>{{ name }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <div class="filter-actions"><button class="button primary">Apply filters</button><a href="{{ request.path }}">Clear filters</a></div>
+  </form>
+  {% elif collection %}
+  <form class="filters" method="get">
+    <label>Search saved titles<input type="search" name="q" maxlength="100" value="{{ request.args.get('q','') }}"></label>
+    <label>Format<select name="kind">
+      {% for key, label in [('', 'All formats'), ('movie','Movies'), ('tv','TV series'), ('book','Books'), ('video','YouTube videos')] %}<option value="{{ key }}" {{ 'selected' if request.args.get('kind','') == key }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    {% if collection == 'watchlist' %}<label>Status<select name="status"><option value="">Any status</option>
+      {% for key,label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if request.args.get('status') == key }}>{{ label }}</option>{% endfor %}
+    </select></label>{% endif %}
+    <label>Sort by<select name="sort">
+      {% for key,label in [('recent','Recently updated'),('title','Title'),('rating','Community rating')] %}<option value="{{ key }}" {{ 'selected' if request.args.get('sort','recent') == key }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <div class="filter-actions"><button class="button primary">Apply filters</button><a href="{{ request.path }}">Clear filters</a></div>
+  </form>
+  {% endif %}
+  {% if recent %}
+    <section class="recent"><h2>Recent searches</h2><ul>
+    {% for row in recent %}<li><a href="{{ url_for('content.search', q=row.query) }}">{{ row.query }}</a>
+      <form method="post" action="{{ url_for('personal.delete_search', ident=row._id) }}">{{ token() }}<button class="text-btn" aria-label="Remove search for {{ row.query }}">×</button></form></li>{% endfor %}
+    </ul><form method="post" action="{{ url_for('personal.clear_search') }}" data-confirm="Clear your recent searches?">{{ token() }}<input type="hidden" name="confirm" value="yes"><button class="text-btn">Clear recent searches</button></form></section>
+  {% endif %}
+  {% if search_page and filters.q and current_user.is_authenticated %}
+  <form class="save-search" action="{{ url_for('content.record_search') }}" method="post">{{ token() }}<input type="hidden" name="q" value="{{ filters.q }}"><button class="text-btn">Save to recent searches</button></form>
+  {% endif %}
+  <div id="results">
+  {% if rows %}<div class="poster-grid">{% for row in rows %}{{ title_card(row, collection|default('')) }}{% endfor %}</div>
+  {% elif provider_page and demo %}{{ empty('Streaming availability is available with live TMDB data.', url_for('content.explore'), 'Explore demo titles') }}
+  {% elif search_page and not filters.q and not filters.keyword %}{{ empty('Enter a title to start searching.') }}
+  {% elif collection %}{{ empty('No titles in this view yet.', url_for('content.explore'), 'Explore catalog') }}
+  {% elif demo and section in ('upcoming','now_playing','airing_today','on_the_air') %}{{ empty('This release schedule is available in live mode.', request.path, 'Browse titles') }}
+  {% else %}{{ empty('No results match your selections.', request.path, 'Reset filters') }}{% endif %}
+  </div>
+  {{ pagination(page,pages) }}
+  {% if collection == 'history' and rows %}
+  <form method="post" action="{{ url_for('library.clear_history') }}" class="danger-actions" data-confirm="Clear all watch history?">
+    {{ token() }}<input type="hidden" name="confirm" value="yes"><button class="button danger">Clear watch history</button>
+  </form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon with context %}
+{% block title %}{{ title }} · CineMatch{% endblock %}
+{% block main %}
+<section class="auth-shell">
+  <div class="auth-art"><div><p class="eyebrow">CINEMATCH</p><h2>A good story<br>finds <em>you.</em></h2></div></div>
+  <div class="auth-form">
+    <h1>{{ title }}</h1>
+    {% if registration %}<p>Save your watchlist and build your recommendations.</p>{% elif not changing %}<p>Pick up where you left off.</p>{% endif %}
+    <form method="post">
+      {{ form.hidden_tag() }}
+      {% for field in form if field.name != 'csrf_token' %}
+        {% if field.type == 'BooleanField' %}
+        <label class="check-line">{{ field() }} {{ field.label.text }}</label>
+        {% else %}
+        <div class="form-field">{{ field.label }}
+          {% if field.type == 'PasswordField' %}
+          <div class="password-wrap">{{ field(autocomplete='current-password' if field.name == 'current' or (not registration and not changing) else 'new-password', aria_describedby=field.id~'-errors' if field.errors else '') }}<button type="button" class="text-btn" data-password="{{ field.id }}" aria-label="Show {{ field.label.text|lower }}">Show</button></div>
+          {% else %}{{ field(autocomplete='email' if field.name == 'email' else 'name', aria_describedby=field.id~'-errors' if field.errors else '') }}{% endif %}
+          {% if field.errors %}<ul class="field-errors" id="{{ field.id }}-errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% if registration or changing %}<p class="form-tip">Use at least 12 characters.</p>{% endif %}
+      <button class="button primary">{{ 'Create account' if registration else 'Save password' if changing else 'Sign in' }} {{ icon('arrow') }}</button>
+    </form>
+    {% if registration %}<p>Already registered? <a href="{{ url_for('auth.login_page') }}">Sign in</a></p>
+    {% elif not changing %}<p>New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>{% endif %}
+  </div>
+</section>
+{% endblock %}

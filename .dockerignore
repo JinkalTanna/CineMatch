@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+.venv
+venv
+**/__pycache__
+.pytest_cache
+tests
+data/processed/*
+docs
+*.zip
+requirements-dev.txt
+pytest.ini

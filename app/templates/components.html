@@ -1,0 +1,62 @@
+{% macro icon(name, size=18) -%}<svg width="{{ size }}" height="{{ size }}" aria-hidden="true" class="icon"><use href="{{ url_for('static', filename='images/icons.svg') }}#{{ name }}"></use></svg>{%- endmacro %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro brand() %}<a class="brand" href="{{ url_for('content.home') }}"><span class="brand-mark">{{ icon('film', 19) }}</span><span>Cine<span>Match</span></span></a>{% endmacro %}
+{% macro empty(text, link='', label='') %}<div class="empty"><span class="empty-icon">{{ icon('film', 24) }}</span><p>{{ text }}</p>{% if link %}<a class="button secondary" href="{{ link }}">{{ label }}</a>{% endif %}</div>{% endmacro %}
+{% macro title_card(row, collection='') %}
+  {% set href = url_for('content.details', kind=row.content_type, ident=row.tmdb_id) %}
+  {% set artwork = image_url(row, 'poster') %}
+  <article class="title-card">
+    <div class="poster tone-{{ row.tmdb_id % 6 }}">
+      <a href="{{ href }}" aria-label="View {{ row.title }}">
+        {% if artwork %}<img src="{{ artwork }}" alt="" width="342" height="513" loading="lazy" decoding="async">{% elif demo and row.art %}<span class="demo-poster art-{{ row.art }}"></span>{% else %}<span class="poster-placeholder">{{ icon('film', 38) }}</span>{% endif %}
+      </a>
+      {% if row.match is defined and row.match is not none %}<span class="pill match">{{ row.match }}% match</span>
+      {% elif row.vote_average %}<span class="pill rating">{{ icon('star', 13) }} {{ '%.1f'|format(row.vote_average) }}</span>{% endif %}
+      {% if current_user.is_authenticated and not collection %}
+      <form method="post" action="{{ url_for('library.item_form', name='watchlist', kind=row.content_type, ident=row.tmdb_id) }}" data-watchlist>
+        {{ token() }}<button type="submit" class="poster-save" aria-label="Add {{ row.title }} to watchlist" title="Add to watchlist">{{ icon('bookmark', 16) }}</button>
+      </form>
+      {% endif %}
+    </div>
+    <h3><a href="{{ href }}">{{ row.title }}</a></h3>
+    <div class="card-meta"><span>{{ row.release_date[:4] if row.release_date else {'movie':'Movie','tv':'TV series','book':'Book','video':'YouTube video'}[row.content_type] }}</span>
+    {% if row.genres %}<i></i><span>{{ row.genres[0] }}</span>{% endif %}</div>
+    {% if row.explanation is defined and row.personalized %}<p class="card-reason">{{ row.explanation }}</p>{% endif %}
+    {% if collection %}
+      <div class="entry-actions">
+      {% if collection == 'watchlist' %}
+      <form method="post" action="{{ url_for('library.item_form', name=collection, kind=row.content_type, ident=row.tmdb_id) }}">
+        {{ token() }}<input type="hidden" name="return_to" value="collection">
+        <label class="visually-hidden" for="status-{{ row.content_type }}-{{ row.tmdb_id }}">Watch status for {{ row.title }}</label>
+        <select id="status-{{ row.content_type }}-{{ row.tmdb_id }}" name="status">
+        {% for key, label in [('planned','Plan to watch'), ('watching','Currently watching'), ('watched','Watched')] %}
+          <option value="{{ key }}" {{ 'selected' if row.entry.status == key }}>{{ label }}</option>
+        {% endfor %}
+        </select><button class="text-btn" name="action" value="update">Update</button>
+      </form>
+      {% elif collection == 'ratings' %}<span>{{ row.entry.rating }} / 5 stars</span>
+      {% elif collection == 'history' %}<span>{{ 'Read' if row.content_type == 'book' else 'Watched' }} {{ row.entry.watched_at.strftime('%d %b %Y') }}</span>{% endif %}
+      <form method="post" action="{{ url_for('library.item_form', name=collection, kind=row.content_type, ident=row.tmdb_id) }}">
+        {{ token() }}<input type="hidden" name="return_to" value="collection"><button class="text-btn" name="action" value="remove">Remove<span class="visually-hidden"> {{ row.title }}</span></button>
+      </form>
+      </div>
+    {% endif %}
+  </article>
+{% endmacro %}
+{% macro shelf(title, rows, href='', link_label='View all') %}
+{% if rows %}<section class="shelf">
+  <div class="shelf-head"><h2>{{ title }}</h2>{% if href %}<a class="shelf-link" href="{{ href }}">{{ link_label }} {{ icon('arrow', 16) }}</a>{% endif %}</div>
+  <div class="poster-grid shelf-grid">{% for row in rows %}{{ title_card(row) }}{% endfor %}</div>
+</section>{% endif %}
+{% endmacro %}
+{% macro pagination(page, pages) %}
+{% if pages > 1 %}
+  {% set args = request.args.to_dict() %}
+  {% set _ = args.pop('page', None) %}
+  <nav class="pagination-links" aria-label="Results pages">
+  {% if page > 1 %}<a class="button secondary" href="{{ request.path }}?{{ dict(args, page=page-1)|urlencode }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="button secondary" href="{{ request.path }}?{{ dict(args, page=page+1)|urlencode }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% endmacro %}

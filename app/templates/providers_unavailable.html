@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% from 'components.html' import empty with context %}
+{% block title %}Where to watch · CineMatch{% endblock %}
+{% block main %}<div class="page">{{ empty('Regional streaming availability is available with live TMDB and JustWatch data. Demo titles do not invent providers or playback links.', url_for('content.explore'), 'Explore all formats') }}</div>{% endblock %}

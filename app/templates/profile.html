@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, token with context %}
+{% block title %}{{ 'Settings' if settings else 'Profile' }} · CineMatch{% endblock %}
+{% block main %}
+<div class="page account-page">
+  <header class="page-heading"><h1>{{ 'Settings' if settings else 'Your profile' }}</h1></header>
+  {% if settings %}
+  <section class="panel"><h2>Display and region</h2>
+    <form method="post" class="stack" data-settings>
+      {{ token() }}
+      <label>Theme<select name="theme">{% for theme in ['dark','light','system'] %}<option value="{{ theme }}" {{ 'selected' if prefs.get('theme','dark') == theme }}>{{ theme|capitalize }}</option>{% endfor %}</select></label>
+      <label>Preferred country code<input name="preferred_region" maxlength="2" pattern="[A-Za-z]{2}" value="{{ prefs.get('preferred_region', default_region) }}" required></label>
+      <button class="button primary">Save settings</button>
+    </form>
+  </section>
+  <section class="panel"><h2>Account & activity</h2><div class="action-row">
+    <a class="button secondary" href="{{ url_for('auth.change_password') }}">Change password</a>
+    <a class="button secondary" href="{{ url_for('personal.export') }}">Export activity</a>
+    <a class="button secondary" href="{{ url_for('content.search') }}">Manage searches</a>
+    <a class="button secondary" href="{{ url_for('library.collection',name='history') }}">Manage watch history</a>
+  </div></section>
+  <details class="panel danger-panel"><summary>Delete account</summary>
+    <p>This permanently removes your profile and stored activity.</p>
+    <form method="post" class="stack" action="{{ url_for('personal.delete_account') }}">
+      {{ token() }}<label>Enter your password<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
+      <label>Type DELETE to confirm<input name="confirm" required pattern="DELETE" autocomplete="off"></label>
+      <button class="button danger">Delete account</button>
+    </form>
+  </details>
+  {% else %}
+  <section class="panel"><div class="profile-name"><span class="avatar">{{ current_user.full_name[:1]|upper }}</span><div><h2>{{ current_user.full_name }}</h2><p>{{ current_user.data.email }} · Joined {{ current_user.data.created_at.strftime('%b %Y') }}</p></div></div>
+    <form class="stack" method="post">{{ token() }}
+      <label>Full name<input type="text" name="full_name" value="{{ current_user.full_name }}" maxlength="80" required autocomplete="name"></label>
+      <button class="button primary">Save profile</button>
+    </form>
+  </section>
+  <section class="panel"><h2>Your preferences</h2>
+    <dl class="profile-prefs">
+    <dt>Genres</dt><dd>{{ prefs.get('favourite_genres',[])|join(', ') or 'Any genre' }}</dd>
+    <dt>Languages</dt><dd>{% for code in prefs.get('preferred_languages',[]) %}{{ languages.get(code, code) }}{{ ', ' if not loop.last }}{% else %}Any language{% endfor %}</dd>
+    <dt>Formats</dt><dd>{% for kind in prefs.get('preferred_content_types',[]) %}{{ 'Movies' if kind == 'movie' else 'TV shows' }}{{ ', ' if not loop.last }}{% else %}Movies and TV shows{% endfor %}</dd>
+    <dt>Region</dt><dd>{{ prefs.get('preferred_region', default_region) }}</dd>
+    </dl>
+    <a class="button secondary" href="{{ url_for('personal.onboarding') }}">Edit preferences</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

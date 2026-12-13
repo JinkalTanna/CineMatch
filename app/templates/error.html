@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon with context %}
+{% block title %}{{ code }} · CineMatch{% endblock %}
+{% block main %}
+<section class="{{ 'site-width' if not current_user.is_authenticated }} page error-page">
+  <p class="eyebrow">{{ code }}</p>
+  <h1>{{ {400:'Check your request',403:'Access denied',404:'Page not found',429:'Too many requests',500:'Something went wrong',503:'Service temporarily unavailable'}.get(code, 'Unable to continue') }}</h1>
+  <p>{{ message }}</p>
+  <a class="button primary" href="{{ url_for('content.explore') }}">Explore catalog {{ icon('arrow') }}</a>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, token, shelf with context %}
+{% block main %}
+<div class="site-width landing">
+  <section class="hero">
+    {% if featured %}{% set backdrop = image_url(featured, 'backdrop') %}{% if backdrop %}<img class="hero-image" src="{{ backdrop }}" alt="" fetchpriority="high">{% endif %}{% endif %}
+    <div class="hero-content">
+      <div class="eyebrow hero-eyebrow">{{ icon('spark', 14) }} A BETTER WAY TO DISCOVER</div>
+      <h1>Find your next<br><em>favourite.</em></h1>
+      <p>Movies and TV shows, matched to your taste. Explore new worlds, save what you love, and leave the endless scrolling behind.</p>
+      <div class="hero-buttons">
+        <a class="button primary" href="{{ url_for('content.explore') }}">{{ icon('compass') }} Explore catalog</a>
+        <a class="button glass" href="{{ url_for('personal.dashboard') if current_user.is_authenticated else url_for('auth.register') }}"> {{ 'Your dashboard' if current_user.is_authenticated else 'Find my matches' }} {{ icon('arrow') }}</a>
+      </div>
+    </div>
+    {% if featured %}<a class="featured-credit" href="{{ url_for('content.details', kind=featured.content_type, ident=featured.tmdb_id) }}"><span>FEATURED TITLE</span>{{ featured.title }} {{ icon('arrow', 13) }}</a>{% endif %}
+  </section>
+  <section class="discovery-bar" aria-label="Ways to discover">
+    {% for label, href, symbol in [('Explore all',url_for('content.explore'),'compass'),('Movies',url_for('content.browse',kind='movie'),'film'),('TV shows',url_for('content.browse',kind='tv'),'tv'),('Find by mood',url_for('personal.mood_page'),'sun'),('Streaming providers',url_for('content.providers'),'play')] %}
+      <a href="{{ href }}" class="{{ 'selected' if loop.first }}">{{ icon(symbol, 17) }} {{ label }}</a>
+    {% endfor %}
+  </section>
+  {{ shelf('Trending movies', movies, url_for('content.browse', kind='movie', section='trending')) }}
+  {{ shelf('Popular TV shows', tv, url_for('content.browse', kind='tv', section='popular')) }}
+  <section class="how">
+    <h2>Recommendations that get better with you</h2>
+    <div class="how-grid">
+      <div>{{ icon('spark', 24) }}<h3>Set your taste</h3><p>Choose favourite genres, languages, and a few titles you already love.</p></div>
+      <div>{{ icon('heart', 24) }}<h3>Save and rate</h3><p>Keep a watchlist, mark titles as watched, and rate what you see.</p></div>
+      <div>{{ icon('compass', 24) }}<h3>See why it matches</h3><p>Find out which themes or preferences put a title on your list.</p></div>
+    </div>
+    <a class="button primary" href="{{ url_for('personal.onboarding') if current_user.is_authenticated else url_for('auth.register') }}">Set my preferences {{ icon('arrow') }}</a>
+  </section>
+</div>
+{% endblock %}

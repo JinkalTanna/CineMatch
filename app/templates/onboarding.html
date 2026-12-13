@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, token with context %}
+{% block title %}Your preferences · CineMatch{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-heading"><h1>Your taste, your matches</h1><p>Pick the preferences you want CineMatch to consider. Every step is optional.</p></header>
+  <form method="post" class="wizard panel" data-wizard>
+    {{ token() }}
+    <div class="wizard-progress" hidden><span aria-live="polite">Step 1 of 5</span><progress max="5" value="1"></progress></div>
+    <fieldset data-step><legend>Favourite genres</legend><div class="check-grid">
+      {% for genre in genres %}<label class="choice"><input type="checkbox" name="favourite_genres" value="{{ genre }}" {{ 'checked' if genre in prefs.get('favourite_genres',[]) }}> {{ genre }}</label>{% endfor %}
+    </div></fieldset>
+    <fieldset data-step><legend>Preferred languages</legend><div class="check-grid">
+      {% for code, label in languages.items() %}<label class="choice"><input type="checkbox" name="preferred_languages" value="{{ code }}" {{ 'checked' if code in prefs.get('preferred_languages',[]) }}> {{ label }}</label>{% endfor %}
+    </div></fieldset>
+    <fieldset data-step><legend>Movies, TV, or both?</legend><div class="check-grid">
+      {% for code,label in [('movie','Movies'),('tv','TV series'),('book','Books'),('video','YouTube videos')] %}<label class="choice"><input type="checkbox" name="preferred_content_types" value="{{ code }}" {{ 'checked' if code in prefs.get('preferred_content_types',[]) }}> {{ label }}</label>{% endfor %}
+    </div></fieldset>
+    <fieldset data-step><legend>Titles you love</legend>
+      <div class="live-search picker" data-search="{{ url_for('content.api_search') }}" data-picker>
+        <label for="seed-query">Find a movie or TV show</label>
+        <input id="seed-query" type="search" maxlength="100" autocomplete="off" placeholder="Search titles…" aria-controls="seed-suggest">
+        <div class="suggestions" id="seed-suggest" hidden aria-live="polite"></div>
+      </div>
+      <p class="form-tip">You can pick up to 12 titles.</p>
+      <div class="check-grid chosen-titles">
+        {% for key, row in selected.items() %}<label class="choice"><input type="checkbox" name="selected_favourites" value="{{ key }}" checked> {{ row.title }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset data-step><legend>Favourite moods</legend><div class="check-grid">
+      {% for mood in moods %}<label class="choice"><input type="checkbox" name="preferred_moods" value="{{ mood }}" {{ 'checked' if mood in prefs.get('preferred_moods',[]) }}> {{ mood }}</label>{% endfor %}
+    </div></fieldset>
+    <div class="action-row wizard-buttons">
+      <button class="button secondary" data-back type="button" hidden>Back</button>
+      <button class="button primary" data-next type="button" hidden>Continue {{ icon('arrow') }}</button>
+      <button class="button primary" data-finish>Save preferences</button>
+      <button class="text-btn" name="skip" value="yes">Skip setup</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

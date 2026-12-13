@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, token, shelf, empty with context %}
+{% macro action(name, label, symbol, active=false) %}
+<form method="post" action="{{ url_for('library.item_form', name=name, kind=row.content_type, ident=row.tmdb_id) }}">
+  {{ token() }}<button class="button {{ 'primary' if active else 'secondary' }}" name="action" value="{{ 'remove' if active else 'save' }}">{{ icon(symbol) }} {{ label }}</button>
+</form>
+{% endmacro %}
+{% block title %}{{ row.title }} · CineMatch{% endblock %}
+{% block main %}
+<div class="{{ 'site-width' if not current_user.is_authenticated }} page details-page"
+  {% if current_user.is_authenticated %} data-view-url="{{ url_for('content.record_view', kind=row.content_type, ident=row.tmdb_id) }}"{% endif %}>
+  {% set backdrop = image_url(row, 'backdrop') %}
+  {% set poster = image_url(row, 'poster') %}
+  <section class="detail-hero">
+    {% if backdrop %}<img class="hero-image" src="{{ backdrop }}" alt="">{% endif %}
+    <div class="detail-content">
+      {% if poster %}<img class="detail-poster" src="{{ poster }}" alt="{{ row.title }} poster">{% elif demo and row.art %}<div class="detail-poster demo-poster art-{{ row.art }}" aria-hidden="true"></div>{% endif %}
+      <div>
+        <p class="eyebrow">{{ {'movie':'MOVIE','tv':'TV SERIES','book':'BOOK','video':'YOUTUBE VIDEO'}[row.content_type] }}{% if row.demo_label %} · {{ row.demo_label }}{% endif %}</p>
+        <h1>{{ row.title }}</h1>
+        {% if row.tagline %}<p class="tagline">{{ row.tagline }}</p>{% endif %}
+        <ul class="detail-meta">
+          {% if row.release_date %}<li>{{ row.release_date }}</li>{% endif %}
+          {% if row.runtime %}<li>{{ row.runtime }} min</li>{% elif row.content_type in ('movie','video') %}<li>Duration unknown</li>{% endif %}
+          {% if row.seasons %}<li>{{ row.seasons }} season{% if row.seasons != 1 %}s{% endif %} · {{ row.episodes }} episodes</li>{% endif %}
+          {% if row.vote_count %}<li>{{ icon('star', 16) }} {{ row.vote_average }} / 10 · {{ row.vote_count }} {{ 'demo votes' if demo else 'TMDB votes' }}</li>{% endif %}
+          {% if row.original_language %}<li>{{ languages.get(row.original_language, row.original_language|upper) }}</li>{% endif %}
+        </ul>
+        <div class="chips">{% for genre in row.genres %}<a href="{{ url_for('content.explore', genre=genre) }}">{{ genre }}</a>{% endfor %}</div>
+        <p class="overview">{{ row.overview or 'An overview is unavailable for this title.' }}</p>
+        <div class="hero-buttons">
+          {% if row.content_type == 'video' and row.external_url %}<a class="button primary" href="{{ row.external_url }}" target="_blank" rel="noopener">{{ icon('play') }} Open on YouTube</a>{% elif row.trailer %}<a class="button primary" href="https://www.youtube.com/watch?v={{ row.trailer }}" target="_blank" rel="noopener">{{ icon('play') }} Watch trailer</a>{% endif %}
+          <button class="button glass" type="button" data-share>{{ icon('share') }} Share</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% if current_user.is_authenticated %}
+  <section class="detail-actions panel">
+    <h2>Your library</h2>
+    <div class="action-row">
+      {{ action('watchlist', 'Remove from watchlist' if user_items.watchlist else 'Add to watchlist', 'bookmark', user_items.watchlist) }}
+      {{ action('favourites', 'Remove favourite' if user_items.favourites else 'Add to favourites', 'heart', user_items.favourites) }}
+      {{ action('history', 'Remove from history' if user_items.history else ('Mark as read' if row.content_type == 'book' else 'Mark as watched'), 'clock', user_items.history) }}
+    </div>
+    <div class="action-row"><form method="post" action="{{ url_for('personal.feedback', kind=row.content_type, ident=row.tmdb_id) }}">{{ token() }}<input type="hidden" name="sentiment" value="more"><button class="text-btn">More like this</button></form><form method="post" action="{{ url_for('personal.feedback', kind=row.content_type, ident=row.tmdb_id) }}">{{ token() }}<input type="hidden" name="sentiment" value="less"><button class="text-btn">Less like this</button></form></div>
+    <div class="action-row">
+      <form class="ratings-form" method="post" action="{{ url_for('library.item_form', name='ratings', kind=row.content_type, ident=row.tmdb_id) }}">
+        {{ token() }}
+        <fieldset><legend>Your rating{% if user_items.ratings %} · {{ user_items.ratings.rating }}/5{% endif %}</legend>
+        <div class="stars">{% for n in range(1,6) %}<label>
+          <input type="radio" name="rating" value="{{ n }}" required {{ 'checked' if user_items.ratings and user_items.ratings.rating == n }}>
+          <span aria-hidden="true">★</span><span class="visually-hidden">{{ n }} star{% if n != 1 %}s{% endif %}</span>
+        </label>{% endfor %}</div></fieldset>
+        <button class="button secondary" name="action" value="save">Save rating</button>
+      </form>
+      {% if user_items.ratings %}{{ action('ratings', 'Remove rating', 'star', true) }}{% endif %}
+    </div>
+  </section>
+  {% else %}<p class="guest-actions"><a href="{{ url_for('auth.login_page', next=request.path) }}">Sign in</a> to save, favourite or rate this title.</p>{% endif %}
+  {% if row.cast or row.creators or row.production %}
+  <section class="panel credits"><h2>Cast & production</h2>
+      {% if row.cast %}<p><strong>Cast</strong> {{ row.cast|join(', ') }}</p>{% endif %}
+      {% if row.creators %}<p><strong>{{ 'Director' if row.content_type == 'movie' else 'Created by' }}</strong> {{ row.creators|join(', ') }}</p>{% endif %}
+      {% if row.production %}<p><strong>Production</strong> {{ row.production|join(', ') }}</p>{% endif %}
+  </section>{% endif %}
+  {% if row.content_type in ('movie', 'tv') %}
+  <section class="panel availability"><h2>Where to watch</h2>
+    <form method="get" class="action-row"><label>Country code <input size="4" maxlength="2" pattern="[A-Za-z]{2}" required name="region" value="{{ region_code }}"></label><button class="button secondary">Check region</button></form>
+    {% if demo %}<p>Streaming availability requires live TMDB data.</p>
+    {% elif not availability %}<p>Availability data is missing for this region.</p>
+    {% else %}
+      {% for key, label in provider_modes.items() %}{% if availability.get(key) %}
+        <p><strong>{{ label }}</strong> {% for provider in availability[key] %}{% if provider.logo_path %}<img src="https://image.tmdb.org/t/p/w92{{ provider.logo_path }}" alt="{{ provider.provider_name }}" width="28" height="28" loading="lazy"> {% endif %}{{ provider.provider_name }}{{ ', ' if not loop.last }}{% endfor %}</p>
+      {% endif %}{% endfor %}
+      {% if provider_url %}<a href="{{ provider_url }}" target="_blank" rel="noopener">See regional availability on TMDB {{ icon('arrow',14) }}</a>{% endif %}
+      <p>Availability may change. Provider data by JustWatch via TMDB.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {{ shelf('Explore this topic', similar) }}
+  {{ shelf('More matches for you', recommended, url_for('personal.recommendations')) }}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, shelf, empty with context %}
+{% block title %}Discover by mood · CineMatch{% endblock %}
+{% block main %}
+<div class="{{ 'site-width' if not current_user.is_authenticated }} page">
+  <header class="page-heading"><h1>What are you in the mood for?</h1><p>Pick a mood to find stories with related genres and themes.</p></header>
+  <div class="mood-grid">
+    {% for label, mapping in moods.items() %}
+    <a class="panel mood-tile" href="{{ url_for('personal.mood_page', mood=label) }}#matches" {{ 'aria-current=page' if label == mood }}>
+      {{ icon(['sun','heart','cloud','spark','compass','heart','spark','search','clock'][loop.index0],24) }}
+      <h2>{{ label }}</h2><span>{{ mapping[0]|join(' · ') }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div id="matches">{% if rows %}{{ shelf('Picks for ' + mood|lower, rows) }}
+  {% elif mood %}{{ empty('No titles match these preferences.') }}{% endif %}</div>
+</div>
+{% endblock %}

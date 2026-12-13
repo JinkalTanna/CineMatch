@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% set title = {'about':'About CineMatch','privacy':'Privacy policy','terms':'Terms of use'}[name] %}
+{% block title %}{{ title }} · CineMatch{% endblock %}
+{% block main %}
+<article class="{{ 'site-width' if not current_user.is_authenticated }} page legal">
+  <h1>{{ title }}</h1>
+  {% if name == 'about' %}
+  <p>CineMatch is an academic portfolio project for discovering movies and TV shows. Browse titles as a guest, or create an account to keep a library and get personalised recommendations.</p>
+  <h2>How recommendations work</h2><p>CineMatch compares genres, plot terms, and selected metadata using TF-IDF and cosine similarity. It combines similarity with your preferences and adjusts ranking for high and low ratings. A match score shows how the ranking formula scored a title.</p>
+  {% elif name == 'privacy' %}
+  <p>CineMatch stores your name, email address, password hash, account timestamps, preferences, saved titles, ratings, explicitly watched titles, and limited recent views and searches when you use an account.</p>
+  <p>Session and optional remember-me cookies keep you signed in. The theme cookie stores a display preference. Requests may be rate-limited by IP address.</p>
+  <p>In live mode, catalog and search requests are sent to TMDB without your account details. Images may load directly from TMDB and fonts from Google. External trailer and provider links have their own privacy practices.</p>
+  <p>Use Settings to export personal records, clear activity, or delete your account and associated records. Demo accounts and activity are temporary and disappear when the application process restarts. A hosting operator may have infrastructure logs or backups with separate retention.</p>
+  {% else %}
+  <p>CineMatch is provided for entertainment discovery and project demonstration. Catalog information and regional availability can change. Use streaming providers under their own terms and availability rules.</p>
+  <p>Live metadata and imagery belong to their respective rights holders. The demo catalog describes fictional works, and its community scores are synthetic. Users are responsible for protecting their sign-in credentials.</p>
+  {% endif %}
+</article>
+{% endblock %}

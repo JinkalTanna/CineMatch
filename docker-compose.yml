@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      MONGO_URI: mongodb://mongo:27017/
+      RATELIMIT_STORAGE_URI: mongodb://mongo:27017/
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+    # One worker keeps the temporary demo repository consistent.
+    command: ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:5000", "wsgi:app"]
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+volumes:
+  mongo-data:

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, shelf, empty with context %}
+{% block title %}Dashboard · CineMatch{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-heading"><h1>Welcome, {{ current_user.full_name.split()[0] }}</h1><p>{{ 'Explore picks shaped by your taste.' if matches and matches[0].personalized else 'Choose a few favourites to start getting personal picks.' }}</p></header>
+  {% if matches %}
+    {% set first = matches[0] %}
+    {% set art = image_url(first, 'backdrop') %}
+    <section class="hero dashboard-hero">
+      {% if art %}<img src="{{ art }}" class="hero-image" alt="">{% endif %}
+      <div class="hero-content"><p class="eyebrow">{{ first.match|string + '% MATCH' if first.match is not none else 'FEATURED DISCOVERY' }}</p>
+      <h2>{{ first.title }}</h2><p>{{ first.explanation if first.personalized else first.overview }}</p>
+      <a class="button primary" href="{{ url_for('content.details', kind=first.content_type, ident=first.tmdb_id) }}">See details {{ icon('arrow') }}</a>
+      <a class="button glass" href="{{ url_for('personal.onboarding') }}">Edit preferences</a></div>
+    </section>
+    {{ shelf('Recommended for you' if first.personalized else 'Explore popular titles', matches, url_for('personal.recommendations')) }}
+  {% else %}{{ empty('No recommendations yet.', url_for('personal.onboarding'), 'Edit preferences') }}{% endif %}
+  <section class="mood-shortcut shelf"><div class="shelf-head"><h2>Discover by mood</h2></div><div class="chips">
+  {% for mood in moods %}<a href="{{ url_for('personal.mood_page', mood=mood) }}">{{ mood }}</a>{% endfor %}
+  </div></section>
+  {% for heading, rows in sections %}{{ shelf(heading, rows) }}{% endfor %}
+</div>
+{% endblock %}

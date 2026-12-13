@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from 'components.html' import token with context %}
+{% block title %}Who’s watching? · CineMatch{% endblock %}
+{% block main %}
+<section class="auth-shell"><div class="auth-art"><div><p class="eyebrow">CINEMATCH</p><h2>Who’s<br>watching?</h2></div></div>
+<div class="auth-form"><h1>Choose a profile</h1><p>Recommendations and activity stay separate for each viewer.</p>
+  <div class="stack">{% for profile in profiles %}<div class="panel"><strong>{{ profile.name }}</strong>
+    <form method="post" action="{{ url_for('personal.select_profile', ident=profile._id) }}">{{ token() }}<button class="button primary">Watch</button></form>
+    <form method="post" action="{{ url_for('personal.rename_profile', ident=profile._id) }}">{{ token() }}<label class="visually-hidden">Rename {{ profile.name }}</label><input name="name" value="{{ profile.name }}" maxlength="40"><button class="text-btn">Rename</button></form>
+    {% if not profile.is_default %}<form method="post" action="{{ url_for('personal.delete_profile', ident=profile._id) }}">{{ token() }}<button class="text-btn">Delete</button></form>{% endif %}
+  </div>{% endfor %}</div>
+  <form method="post" action="{{ url_for('personal.create_profile') }}" class="stack">{{ token() }}<label>Add a profile<input name="name" maxlength="40" required></label><button class="button secondary">Create profile</button></form>
+</div></section>
+{% endblock %}
